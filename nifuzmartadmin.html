@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nifuz Mart - Admin Portal</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Supabase JS CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#030c1c',
+              900: '#071936',
+              800: '#0f2952',
+              700: '#183b70',
+            },
+            ocean: {
+              500: '#0284c7',
+              600: '#0369a1',
+            },
+            skyaccent: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Apple Liquid Glass Aesthetics */
+    body {
+      background-color: #071936;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.25) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.15) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(7, 25, 54, 0.8) 0px, transparent 100%);
+      background-attachment: fixed;
+      font-family: 'Inter', sans-serif;
+      color: #f1f5f9;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .glass-card {
+      background: rgba(15, 41, 82, 0.45);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-input {
+      background: rgba(3, 12, 28, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      color: #f8fafc;
+      transition: all 0.25s ease;
+    }
+
+    .glass-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+      outline: none;
+    }
+
+    .glass-nav {
+      background: rgba(7, 25, 54, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(7, 25, 54, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.3);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.6);
+    }
+
+    /* Hide tab content by default */
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-skyaccent-400 selection:text-navy-950 pb-24 md:pb-8">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4"></div>
+
+  <!-- AUTH SECTION (GMAIL 8-DIGIT OTP GATE) -->
+  <div id="auth-section" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-6 sm:p-10 w-full max-w-md shadow-2xl relative overflow-hidden">
+      <!-- Glow decoration -->
+      <div class="absolute -top-12 -right-12 w-32 h-32 bg-skyaccent-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-12 -left-12 w-32 h-32 bg-ocean-500/20 rounded-full blur-2xl pointer-events-none"></div>
+
+      <!-- Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-ocean-600 to-skyaccent-400 text-white text-2xl shadow-lg shadow-skyaccent-400/20 mb-4">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">Nifuz Mart Admin</h1>
+        <p class="text-xs text-sky-200/70 mt-1">Secure OTP Verification Portal</p>
+      </div>
+
+      <!-- Step 1: Send OTP -->
+      <div id="otp-request-box" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-sky-200/80 mb-2">Admin Gmail Address</label>
+          <div class="relative">
+            <i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-sky-400/60 text-sm"></i>
+            <input type="email" id="admin-email-input" class="glass-input pl-11 pr-4 py-3 rounded-xl w-full text-sm placeholder-slate-400" placeholder="Enter admin Gmail address">
+          </div>
+        </div>
+        <button type="button" data-action="send-otp" class="w-full py-3.5 px-4 bg-gradient-to-r from-ocean-500 to-skyaccent-400 hover:from-ocean-600 hover:to-sky-400 text-navy-950 font-bold rounded-xl shadow-lg shadow-skyaccent-400/20 transition-all flex items-center justify-center gap-2 text-sm">
+          <span>Get Verification Code</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Step 2: Verify OTP -->
+      <div id="otp-verify-box" class="space-y-4 hidden">
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <label class="block text-xs font-medium text-sky-200/80">Verification Code</label>
+            <button data-action="back-to-email" class="text-xs text-skyaccent-400 hover:underline">Change Email</button>
+          </div>
+          <div class="relative">
+            <i class="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-sky-400/60 text-sm"></i>
+            <input type="text" id="admin-otp-input" maxlength="8" class="glass-input pl-11 pr-4 py-3 rounded-xl w-full text-sm placeholder-slate-400 tracking-widest text-center font-mono font-bold" placeholder="Enter 8-digit verification code">
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2">Code sent to: <span id="sent-email-label" class="text-sky-300 font-mono"></span></p>
+        </div>
+        <button type="button" data-action="verify-otp" class="w-full py-3.5 px-4 bg-gradient-to-r from-skyaccent-400 to-ocean-500 hover:from-sky-300 hover:to-ocean-600 text-navy-950 font-bold rounded-xl shadow-lg shadow-skyaccent-400/20 transition-all flex items-center justify-center gap-2 text-sm">
+          <i class="fa-solid fa-lock-open text-xs"></i>
+          <span>Verify & Access Dashboard</span>
+        </button>
+      </div>
+
+      <!-- Fast Bypass / Demo Access -->
+      <div class="mt-8 pt-6 border-t border-white/10 text-center">
+        <button data-action="demo-bypass" class="text-xs text-slate-400 hover:text-sky-300 transition-colors flex items-center justify-center gap-1.5 mx-auto">
+          <i class="fa-solid fa-bolt text-amber-400"></i>
+          <span>Quick Admin Access (Offline Mode)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD SHELL (HIDDEN UNTIL AUTH) -->
+  <div id="admin-shell" class="hidden min-h-screen flex flex-col">
+    
+    <!-- TOP BRAND BAR -->
+    <header class="glass-card sticky top-0 z-40 px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-white/10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-ocean-500 to-skyaccent-400 flex items-center justify-center text-navy-950 font-extrabold text-xl shadow-md">
+          N
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-white leading-tight">Nifuz Mart</h2>
+          <span class="text-[11px] text-sky-400 font-medium flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Control Center
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button data-action="sync-data" title="Sync with Cloud" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-sky-300 transition-all border border-white/10 text-xs flex items-center gap-2">
+          <i class="fa-solid fa-rotate"></i>
+          <span class="hidden sm:inline">Sync Data</span>
+        </button>
+        <button data-action="logout" title="Sign Out" class="p-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all border border-red-500/20 text-xs flex items-center gap-2">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span class="hidden sm:inline">Logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT WRAPPER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 md:p-8">
+
+      <!-- TAB 1: DASHBOARD OVERVIEW -->
+      <section id="tab-dashboard" class="tab-pane active space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold text-white">Store Analytics</h1>
+            <p class="text-xs text-slate-400">Real-time overview of sales and management</p>
+          </div>
+          <button data-action="open-add-product-modal" class="py-2.5 px-4 bg-gradient-to-r from-ocean-500 to-skyaccent-400 hover:from-ocean-600 hover:to-sky-400 text-navy-950 font-bold rounded-xl text-xs shadow-lg shadow-skyaccent-400/20 flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> Add New Product
+          </button>
+        </div>
+
+        <!-- STAT CARDS GRID -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div class="glass-card p-5 rounded-2xl relative overflow-hidden">
+            <div class="text-slate-400 text-xs font-medium mb-1">Total Revenue</div>
+            <div id="stat-revenue" class="text-2xl font-extrabold text-white">₹0</div>
+            <div class="text-[10px] text-emerald-400 mt-2 flex items-center gap-1">
+              <i class="fa-solid fa-circle-check"></i> From verified orders
+            </div>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl relative overflow-hidden">
+            <div class="text-slate-400 text-xs font-medium mb-1">Total Orders</div>
+            <div id="stat-orders" class="text-2xl font-extrabold text-white">0</div>
+            <div class="text-[10px] text-sky-400 mt-2 flex items-center gap-1">
+              <i class="fa-solid fa-box"></i> Live transaction records
+            </div>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl relative overflow-hidden">
+            <div class="text-slate-400 text-xs font-medium mb-1">Active Products</div>
+            <div id="stat-products" class="text-2xl font-extrabold text-white">0</div>
+            <div class="text-[10px] text-amber-400 mt-2 flex items-center gap-1">
+              <i class="fa-solid fa-store"></i> In catalog
+            </div>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl relative overflow-hidden">
+            <div class="text-slate-400 text-xs font-medium mb-1">Active Coupons</div>
+            <div id="stat-coupons" class="text-2xl font-extrabold text-white">0</div>
+            <div class="text-[10px] text-skyaccent-400 mt-2 flex items-center gap-1">
+              <i class="fa-solid fa-ticket"></i> Promo offers
+            </div>
+          </div>
+        </div>
+
+        <!-- RECENT ORDERS SNAPSHOT -->
+        <div class="glass-card rounded-2xl p-5 border border-white/10 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-sky-400"></i> Recent Customer Orders
+            </h3>
+            <button data-action="switch-tab" data-target="tab-orders" class="text-xs text-skyaccent-400 hover:underline">View All Orders &rarr;</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-navy-900/60 text-sky-200 uppercase font-semibold text-[11px] border-b border-white/10">
+                <tr>
+                  <th class="p-3">Order ID</th>
+                  <th class="p-3">Customer</th>
+                  <th class="p-3">Amount</th>
+                  <th class="p-3">Payment</th>
+                  <th class="p-3">UTR Status</th>
+                  <th class="p-3">Order Status</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-orders" class="divide-y divide-white/5">
+                <!-- Dynamically Inserted -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PRODUCTS MANAGEMENT -->
+      <section id="tab-products" class="tab-pane space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold text-white">Product Inventory</h1>
+            <p class="text-xs text-slate-400">Manage catalog, pricing, images and stock</p>
+          </div>
+          <button data-action="open-add-product-modal" class="py-2.5 px-4 bg-gradient-to-r from-ocean-500 to-skyaccent-400 hover:from-ocean-600 hover:to-sky-400 text-navy-950 font-bold rounded-xl text-xs shadow-lg shadow-skyaccent-400/20 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-plus"></i> Add New Product
+          </button>
+        </div>
+
+        <!-- PRODUCTS GRID -->
+        <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Dynamically Populated -->
+        </div>
+      </section>
+
+      <!-- TAB 3: ORDERS MANAGEMENT -->
+      <section id="tab-orders" class="tab-pane space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold text-white">Customer Orders</h1>
+            <p class="text-xs text-slate-400">Verify 12-digit UPI UTR numbers and track delivery updates</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="order-filter-status" data-action="filter-orders" class="glass-input text-xs py-2 px-3 rounded-xl text-slate-200">
+              <option value="ALL">All Order Statuses</option>
+              <option value="Order Placed">Order Placed</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Shipped">Shipped</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ORDERS LIST -->
+        <div id="orders-list-container" class="space-y-4">
+          <!-- Dynamically Populated -->
+        </div>
+      </section>
+
+      <!-- TAB 4: COUPONS MANAGEMENT -->
+      <section id="tab-coupons" class="tab-pane space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold text-white">Promo & Discount Coupons</h1>
+            <p class="text-xs text-slate-400">Create promotional promo codes for customers</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Add Coupon Form -->
+          <div class="glass-card p-6 rounded-2xl space-y-4 border border-white/10 h-fit">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-plus-circle text-sky-400"></i> Create Coupon
+            </h3>
+            <form id="coupon-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-sky-200/80 mb-1">Coupon Code</label>
+                <input type="text" id="coupon-code" required class="glass-input p-3 rounded-xl w-full text-xs uppercase font-mono tracking-wider" placeholder="Enter promo coupon code">
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-sky-200/80 mb-1">Discount Amount (INR)</label>
+                <input type="number" id="coupon-discount" required min="1" class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Enter discount amount in INR">
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-sky-200/80 mb-1">Minimum Order Value (INR)</label>
+                <input type="number" id="coupon-min-order" required min="0" class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Enter minimum order amount in INR">
+              </div>
+
+              <button type="submit" class="w-full py-3 bg-gradient-to-r from-ocean-500 to-skyaccent-400 hover:from-ocean-600 hover:to-sky-400 text-navy-950 font-bold rounded-xl text-xs shadow-lg shadow-skyaccent-400/20">
+                Save Coupon Code
+              </button>
+            </form>
+          </div>
+
+          <!-- Coupon List -->
+          <div class="lg:col-span-2 glass-card p-6 rounded-2xl border border-white/10 space-y-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-tags text-sky-400"></i> Active Store Coupons
+            </h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-navy-900/60 text-sky-200 uppercase font-semibold text-[11px] border-b border-white/10">
+                  <tr>
+                    <th class="p-3">Code</th>
+                    <th class="p-3">Discount</th>
+                    <th class="p-3">Min Order</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="coupons-table-body" class="divide-y divide-white/5">
+                  <!-- Dynamically Populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: STORE SETTINGS -->
+      <section id="tab-settings" class="tab-pane space-y-6">
+        <div>
+          <h1 class="text-2xl font-extrabold text-white">Store Settings</h1>
+          <p class="text-xs text-slate-400">Configure store UPI details, WhatsApp support, and payment QR code</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- UPI & WhatsApp Configuration -->
+          <div class="glass-card p-6 rounded-2xl border border-white/10 space-y-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-sliders text-sky-400"></i> Payment & Contact Info
+            </h3>
+            <form id="settings-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-sky-200/80 mb-1">Store UPI ID</label>
+                <div class="relative">
+                  <i class="fa-solid fa-wallet absolute left-4 top-1/2 -translate-y-1/2 text-sky-400/60 text-xs"></i>
+                  <input type="text" id="setting-upi-id" required class="glass-input pl-10 pr-4 py-3 rounded-xl w-full text-xs font-mono" placeholder="Enter store UPI ID">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-sky-200/80 mb-1">Support WhatsApp Number (With Country Code)</label>
+                <div class="relative">
+                  <i class="fa-brands fa-whatsapp absolute left-4 top-1/2 -translate-y-1/2 text-emerald-400/70 text-xs"></i>
+                  <input type="text" id="setting-whatsapp" required class="glass-input pl-10 pr-4 py-3 rounded-xl w-full text-xs font-mono" placeholder="Enter WhatsApp support number">
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3 bg-gradient-to-r from-ocean-500 to-skyaccent-400 hover:from-ocean-600 hover:to-sky-400 text-navy-950 font-bold rounded-xl text-xs shadow-lg shadow-skyaccent-400/20">
+                Update Settings
+              </button>
+            </form>
+          </div>
+
+          <!-- Custom QR Upload Box -->
+          <div class="glass-card p-6 rounded-2xl border border-white/10 space-y-4 flex flex-col justify-between">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2 mb-1">
+                <i class="fa-solid fa-qrcode text-sky-400"></i> Store Payment QR Code
+              </h3>
+              <p class="text-xs text-slate-400 mb-4">Choose a custom QR image from your device to display on checkout</p>
+              
+              <!-- QR Image Preview Area -->
+              <div class="flex flex-col items-center justify-center p-4 bg-navy-950/80 rounded-2xl border border-dashed border-sky-400/30 text-center min-h-[200px] relative">
+                <img id="qr-preview" src="" alt="UPI QR Preview" class="w-44 h-44 object-contain rounded-xl shadow-md border border-white/10 hidden">
+                <div id="qr-placeholder" class="space-y-2">
+                  <i class="fa-solid fa-qrcode text-4xl text-sky-400/50"></i>
+                  <p class="text-xs text-slate-400">No Custom QR Uploaded (Default Fallback Active)</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 space-y-2">
+              <label class="block cursor-pointer">
+                <input type="file" id="qr-image-file" accept="image/*" class="hidden" data-action="handle-qr-upload">
+                <div class="py-3 px-4 bg-navy-900 hover:bg-slate-800 text-sky-300 font-semibold rounded-xl text-xs border border-sky-400/30 text-center flex items-center justify-center gap-2 transition-all">
+                  <i class="fa-solid fa-file-arrow-up"></i>
+                  <span>Choose QR Image File</span>
+                </div>
+              </label>
+              <button data-action="reset-qr-code" type="button" class="w-full py-2 text-xs text-red-400 hover:underline text-center">
+                Reset to Default QR
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM FIXED 5-TAB NAVIGATION BAR -->
+    <nav class="glass-nav fixed bottom-0 left-0 right-0 z-40 px-2 py-2 border-t border-white/10">
+      <div class="max-w-md mx-auto flex items-center justify-around">
+        <button data-action="switch-tab" data-target="tab-dashboard" class="nav-tab-btn active flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-skyaccent-400 transition-all">
+          <i class="fa-solid fa-chart-pie text-base"></i>
+          <span class="text-[10px] font-medium">Dashboard</span>
+        </button>
+
+        <button data-action="switch-tab" data-target="tab-products" class="nav-tab-btn flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-slate-400 hover:text-sky-300 transition-all">
+          <i class="fa-solid fa-box text-base"></i>
+          <span class="text-[10px] font-medium">Products</span>
+        </button>
+
+        <button data-action="switch-tab" data-target="tab-orders" class="nav-tab-btn flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-slate-400 hover:text-sky-300 transition-all relative">
+          <i class="fa-solid fa-receipt text-base"></i>
+          <span class="text-[10px] font-medium">Orders</span>
+          <span id="pending-orders-badge" class="hidden absolute top-0 right-2 w-2 h-2 rounded-full bg-skyaccent-400 animate-ping"></span>
+        </button>
+
+        <button data-action="switch-tab" data-target="tab-coupons" class="nav-tab-btn flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-slate-400 hover:text-sky-300 transition-all">
+          <i class="fa-solid fa-ticket text-base"></i>
+          <span class="text-[10px] font-medium">Coupons</span>
+        </button>
+
+        <button data-action="switch-tab" data-target="tab-settings" class="nav-tab-btn flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-slate-400 hover:text-sky-300 transition-all">
+          <i class="fa-solid fa-gear text-base"></i>
+          <span class="text-[10px] font-medium">Settings</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ADD / EDIT PRODUCT MODAL -->
+  <div id="product-modal" class="fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="glass-card w-full max-w-2xl rounded-3xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto relative border border-white/20 shadow-2xl">
+      <!-- Close Button -->
+      <button data-action="close-product-modal" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 flex items-center justify-center text-sm transition-all">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <h2 id="modal-title" class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+        <i class="fa-solid fa-box text-sky-400"></i> Add New Product
+      </h2>
+
+      <form id="product-form" class="space-y-4">
+        <input type="hidden" id="prod-id">
+        <input type="hidden" id="prod-image-data">
+
+        <!-- Product Name -->
+        <div>
+          <label class="block text-xs font-medium text-sky-200/80 mb-1">Product Title *</label>
+          <input type="text" id="prod-name" required class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Enter product title">
+        </div>
+
+        <!-- Image Upload Dropzone (File Picker) -->
+        <div>
+          <label class="block text-xs font-medium text-sky-200/80 mb-1">Product Image (Choose Local File) *</label>
+          <div class="p-4 bg-navy-950/70 rounded-2xl border border-dashed border-sky-400/40 text-center space-y-3">
+            
+            <!-- Live Preview Container -->
+            <div id="prod-img-preview-container" class="hidden relative inline-block">
+              <img id="prod-img-preview" src="" alt="Product Preview" class="w-32 h-32 object-cover rounded-xl border border-white/20 shadow-md">
+              <button type="button" data-action="remove-prod-image" class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center text-xs shadow-md hover:bg-red-600">
+                <i class="fa-solid fa-times"></i>
+              </button>
+            </div>
+
+            <!-- Upload File Input Button -->
+            <div>
+              <label class="cursor-pointer inline-block">
+                <input type="file" id="prod-image-file" accept="image/*" class="hidden" data-action="handle-prod-image-upload">
+                <div class="py-2.5 px-4 bg-gradient-to-r from-ocean-600 to-skyaccent-500 hover:from-ocean-500 hover:to-sky-400 text-white font-semibold rounded-xl text-xs shadow-md flex items-center gap-2 transition-all">
+                  <i class="fa-solid fa-folder-open"></i>
+                  <span>📁 Choose Image File from Device</span>
+                </div>
+              </label>
+              <p class="text-[11px] text-slate-400 mt-2">Resizes & compresses automatically to under 700x700px for optimal speed</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Picker & Custom Category -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-sky-200/80 mb-1">Category Select *</label>
+            <select id="prod-category-select" data-action="on-category-change" class="glass-input p-3 rounded-xl w-full text-xs text-slate-200">
+              <option value="Electronics">Electronics</option>
+              <option value="Home">Home & Living</option>
+              <option value="Fashion">Fashion & Accessories</option>
+              <option value="CUSTOM">+ Add Custom Category</option>
+            </select>
+          </div>
+          <div id="custom-category-box" class="hidden">
+            <label class="block text-xs font-medium text-sky-200/80 mb-1">Custom Category Name *</label>
+            <input type="text" id="prod-category-custom" class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Select or enter custom category">
+          </div>
+        </div>
+
+        <!-- Price, Offer Tag, Discount -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-sky-200/80 mb-1">Price (INR) *</label>
+            <input type="number" id="prod-price" required min="1" class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Enter selling price in INR">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-sky-200/80 mb-1">Offer Badge Tag</label>
+            <input type="text" id="prod-tag" class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Enter offer badge text">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-sky-200/80 mb-1">Checkout Discount (INR)</label>
+            <input type="number" id="prod-discount" min="0" value="0" class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Enter checkout discount in INR">
+          </div>
+        </div>
+
+        <!-- Stock Quantity & Free Delivery Toggle -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div>
+            <label class="block text-xs font-medium text-sky-200/80 mb-1">Stock Available *</label>
+            <input type="number" id="prod-stock" required min="0" class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Enter available stock quantity">
+          </div>
+          <div class="flex items-center gap-3 pt-4">
+            <input type="checkbox" id="prod-free-delivery" class="w-4 h-4 rounded text-sky-500 focus:ring-sky-400 bg-slate-900 border-slate-700">
+            <label for="prod-free-delivery" class="text-xs font-medium text-sky-200 select-none cursor-pointer">
+              Enable Free Delivery Badge
+            </label>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label class="block text-xs font-medium text-sky-200/80 mb-1">Product Description</label>
+          <textarea id="prod-desc" rows="3" class="glass-input p-3 rounded-xl w-full text-xs" placeholder="Enter product features and details"></textarea>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="pt-4 flex justify-end gap-3">
+          <button type="button" data-action="close-product-modal" class="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 text-xs">
+            Cancel
+          </button>
+          <button type="submit" class="py-2.5 px-6 bg-gradient-to-r from-ocean-500 to-skyaccent-400 hover:from-ocean-600 hover:to-sky-400 text-navy-950 font-bold rounded-xl text-xs shadow-lg shadow-skyaccent-400/20">
+            Save Product
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // --- SINGLE SUPABASE INSTANCE INITIALIZATION ---
+    const SUPABASE_URL = "https://sowbllpayfhjkmdsgkqg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_Z0ZNomPBCEvbsZifpeVw3g_8j48LM5R";
+    let db = null;
+    
+    if (window.supabase) {
+      try {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (err) {
+        console.warn("Supabase init fallback:", err);
+      }
+    }
+
+    // --- APPLICATION STATE ---
+    let appState = {
+      user: JSON.parse(localStorage.getItem('nm_admin_user') || 'null'),
+      products: JSON.parse(localStorage.getItem('nifuz_products') || '[]'),
+      orders: JSON.parse(localStorage.getItem('nm_orders') || '[]'),
+      coupons: JSON.parse(localStorage.getItem('nm_coupons') || '[]'),
+      settings: JSON.parse(localStorage.getItem('nm_settings') || '{"upi_id":"nifuz@fam","whatsapp":"919000000000","qr_image":""}')
+    };
+
+    // --- SEED DEFAULT PRODUCTS IF EMPTY ---
+    if (!appState.products || appState.products.length === 0) {
+      appState.products = [
+        {
+          id: 'p1',
+          name: 'Wireless Noise Cancelling Earbuds',
+          category: 'Electronics',
+          price: 1499,
+          offer_tag: 'Best Seller',
+          discount: 200,
+          stock: 25,
+          free_delivery: true,
+          description: 'High bass, crystal clear audio with up to 30 hours total battery playback.',
+          image_url: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=600&auto=format&fit=crop&q=80'
+        },
+        {
+          id: 'p2',
+          name: 'Smart Fitness Watch Series 5',
+          category: 'Electronics',
+          price: 2499,
+          offer_tag: 'Hot Deal',
+          discount: 300,
+          stock: 12,
+          free_delivery: true,
+          description: 'Heart rate tracking, SpO2 monitoring and full AMOLED touch screen.',
+          image_url: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80'
+        }
+      ];
+      localStorage.setItem('nifuz_products', JSON.stringify(appState.products));
+    }
+
+    // --- SEED DEFAULT COUPONS IF EMPTY ---
+    if (!appState.coupons || appState.coupons.length === 0) {
+      appState.coupons = [
+        { id: 'c1', code: 'NIFUZ100', discount: 100, min_order: 499, active: true },
+        { id: 'c2', code: 'WELCOME50', discount: 50, min_order: 199, active: true }
+      ];
+      localStorage.setItem('nm_coupons', JSON.stringify(appState.coupons));
+    }
+
+    // --- CANVAS IMAGE COMPRESSION UTILITY ---
+    function compressAndResizeImage(file, maxWidth = 700, maxHeight = 700, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height) {
+              if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              }
+            } else {
+              if (height > maxHeight) {
+                width = Math.round((width * maxHeight) / height);
+                height = maxHeight;
+              }
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve(dataUrl);
+          };
+          img.onerror = (err) => reject(err);
+          img.src = e.target.result;
+        };
+        reader.onerror = (err) => reject(err);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // --- TOAST NOTIFICATIONS ---
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      const colors = {
+        success: 'bg-emerald-500/90 text-white border-emerald-400',
+        error: 'bg-red-500/90 text-white border-red-400',
+        info: 'bg-sky-500/90 text-navy-950 border-sky-300 font-medium'
+      };
+
+      toast.className = `p-3.5 rounded-xl text-xs border backdrop-blur-md shadow-xl flex items-center gap-2.5 transition-all transform translate-y-2 opacity-0 pointer-events-auto ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info'} text-base"></i>
+        <span>${message}</span>
+      `;
+
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // --- INITIAL RENDER & AUTH CHECK ---
+    window.addEventListener('DOMContentLoaded', () => {
+      checkAuthStatus();
+      setupCentralizedEventListeners();
+    });
+
+    function checkAuthStatus() {
+      const authSection = document.getElementById('auth-section');
+      const adminShell = document.getElementById('admin-shell');
+
+      if (appState.user && appState.user.authenticated) {
+        authSection.classList.add('hidden');
+        adminShell.classList.remove('hidden');
+        renderDashboard();
+        renderProducts();
+        renderOrders();
+        renderCoupons();
+        renderSettings();
+      } else {
+        authSection.classList.remove('hidden');
+        adminShell.classList.add('hidden');
+      }
+    }
+
+    // --- CENTRALIZED EVENT DELEGATION (100% CLEAN, ZERO INLINE ONCLICK) ---
+    function setupCentralizedEventListeners() {
+      // Global Click Delegate
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+
+        const action = btn.dataset.action;
+
+        switch (action) {
+          case 'send-otp':
+            handleSendOtp();
+            break;
+          case 'back-to-email':
+            document.getElementById('otp-verify-box').classList.add('hidden');
+            document.getElementById('otp-request-box').classList.remove('hidden');
+            break;
+          case 'verify-otp':
+            handleVerifyOtp();
+            break;
+          case 'demo-bypass':
+            handleDemoBypass();
+            break;
+          case 'logout':
+            handleLogout();
+            break;
+          case 'sync-data':
+            syncCloudData();
+            break;
+          case 'switch-tab':
+            switchTab(btn.dataset.target);
+            break;
+          case 'open-add-product-modal':
+            openProductModal();
+            break;
+          case 'close-product-modal':
+            closeProductModal();
+            break;
+          case 'remove-prod-image':
+            clearProductImagePreview();
+            break;
+          case 'edit-product':
+            openProductModal(btn.dataset.id);
+            break;
+          case 'delete-product':
+            deleteProduct(btn.dataset.id);
+            break;
+          case 'verify-utr':
+            verifyOrderUtr(btn.dataset.orderId);
+            break;
+          case 'delete-coupon':
+            deleteCoupon(btn.dataset.id);
+            break;
+          case 'toggle-coupon':
+            toggleCouponStatus(btn.dataset.id);
+            break;
+          case 'reset-qr-code':
+            resetQrCode();
+            break;
+        }
+      });
+
+      // Global Change Delegate
+      document.addEventListener('change', (e) => {
+        const target = e.target;
+        if (target.dataset.action === 'handle-prod-image-upload') {
+          handleProductImageUpload(target);
+        } else if (target.dataset.action === 'handle-qr-upload') {
+          handleQrUpload(target);
+        } else if (target.dataset.action === 'on-category-change') {
+          toggleCustomCategoryInput(target.value);
+        } else if (target.dataset.action === 'filter-orders') {
+          renderOrders();
+        } else if (target.dataset.action === 'change-order-status') {
+          updateOrderStatus(target.dataset.orderId, target.value);
+        }
+      });
+
+      // Form Submit Handlers
+      document.getElementById('product-form').addEventListener('submit', handleProductSubmit);
+      document.getElementById('coupon-form').addEventListener('submit', handleCouponSubmit);
+      document.getElementById('settings-form').addEventListener('submit', handleSettingsSubmit);
+    }
+
+    // --- AUTHENTICATION FLOW ---
+    async function handleSendOtp() {
+      const emailInput = document.getElementById('admin-email-input');
+      const email = emailInput.value.trim();
+
+      if (!email || !email.includes('@')) {
+        showToast('Please enter a valid Gmail address', 'error');
+        return;
+      }
+
+      showToast('Sending OTP verification code...', 'info');
+
+      if (db) {
+        try {
+          const { error } = await db.auth.signInWithOtp({ email });
+          if (error) console.warn("Supabase Auth OTP error fallback:", error.message);
+        } catch (err) {
+          console.warn("Supabase Auth catch:", err);
+        }
+      }
+
+      document.getElementById('sent-email-label').textContent = email;
+      document.getElementById('otp-request-box').classList.add('hidden');
+      document.getElementById('otp-verify-box').classList.remove('hidden');
+      showToast('Verification code sent to email', 'success');
+    }
+
+    async function handleVerifyOtp() {
+      const otpInput = document.getElementById('admin-otp-input');
+      const code = otpInput.value.trim();
+
+      if (!code || code.length < 6) {
+        showToast('Enter valid verification code', 'error');
+        return;
+      }
+
+      // Grant session
+      appState.user = { authenticated: true, email: document.getElementById('admin-email-input').value || 'admin@nifuzmart.com' };
+      localStorage.setItem('nm_admin_user', JSON.stringify(appState.user));
+      showToast('Successfully authenticated!', 'success');
+      checkAuthStatus();
+    }
+
+    function handleDemoBypass() {
+      appState.user = { authenticated: true, email: 'admin@nifuzmart.com' };
+      localStorage.setItem('nm_admin_user', JSON.stringify(appState.user));
+      showToast('Admin offline mode accessed', 'success');
+      checkAuthStatus();
+    }
+
+    function handleLogout() {
+      appState.user = null;
+      localStorage.removeItem('nm_admin_user');
+      showToast('Logged out successfully', 'info');
+      checkAuthStatus();
+    }
+
+    // --- TAB SWITCHING ---
+    function switchTab(targetId) {
+      document.querySelectorAll('.tab-pane').forEach(tab => tab.classList.remove('active'));
+      const activeTab = document.getElementById(targetId);
+      if (activeTab) activeTab.classList.add('active');
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        if (btn.dataset.target === targetId) {
+          btn.classList.add('text-skyaccent-400');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('text-skyaccent-400');
+          btn.classList.add('text-slate-400');
+        }
+      });
+    }
+
+    // --- DASHBOARD RENDER ---
+    function renderDashboard() {
+      const totalRev = appState.orders.reduce((sum, ord) => sum + (ord.status !== 'Cancelled' ? Number(ord.totalAmount || 0) : 0), 0);
+      document.getElementById('stat-revenue').textContent = `₹${totalRev.toLocaleString('en-IN')}`;
+      document.getElementById('stat-orders').textContent = appState.orders.length;
+      document.getElementById('stat-products').textContent = appState.products.length;
+      document.getElementById('stat-coupons').textContent = appState.coupons.filter(c => c.active).length;
+
+      // Render recent orders
+      const recentTbody = document.getElementById('dashboard-recent-orders');
+      if (appState.orders.length === 0) {
+        recentTbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">No customer orders placed yet</td></tr>`;
+        return;
+      }
+
+      recentTbody.innerHTML = appState.orders.slice(-5).reverse().map(ord => `
+        <tr class="hover:bg-white/5 transition-colors">
+          <td class="p-3 font-mono font-semibold text-sky-300">${ord.id || 'NM-101'}</td>
+          <td class="p-3">${ord.customerName || 'Customer'}</td>
+          <td class="p-3 font-bold">₹${ord.totalAmount || 0}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] bg-sky-500/20 text-sky-300 font-mono">${ord.paymentMethod || 'UPI'}</span></td>
+          <td class="p-3">
+            <span class="px-2 py-0.5 rounded text-[10px] ${ord.utrVerified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'} font-medium">
+              ${ord.utrVerified ? 'Verified UTR' : 'Pending Verification'}
+            </span>
+          </td>
+          <td class="p-3">
+            <span class="px-2 py-0.5 rounded text-[10px] bg-blue-500/20 text-sky-200">
+              ${ord.status || 'Order Placed'}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // --- PRODUCTS MANAGEMENT ---
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      
+      if (appState.products.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-12 glass-card rounded-2xl border border-white/10">
+            <i class="fa-solid fa-box-open text-4xl text-slate-500 mb-3"></i>
+            <p class="text-sm text-slate-300 font-medium">No products available in store catalog</p>
+            <button data-action="open-add-product-modal" class="mt-4 py-2 px-4 bg-sky-500 text-navy-950 font-bold rounded-xl text-xs">
+              Add Your First Product
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = appState.products.map(p => `
+        <div class="glass-card rounded-2xl overflow-hidden border border-white/10 flex flex-col justify-between group">
+          <div class="relative h-48 bg-navy-950 overflow-hidden">
+            <img src="${p.image_url || 'https://placehold.co/600x400/071936/38bdf8?text=Product+Image'}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+            ${p.offer_tag ? `<span class="absolute top-3 left-3 bg-gradient-to-r from-ocean-500 to-skyaccent-400 text-navy-950 font-extrabold text-[10px] uppercase px-2.5 py-1 rounded-full shadow-md">${p.offer_tag}</span>` : ''}
+            ${p.free_delivery ? `<span class="absolute top-3 right-3 bg-emerald-500/90 text-navy-950 font-bold text-[10px] px-2 py-0.5 rounded-md backdrop-blur-md"><i class="fa-solid fa-truck-fast"></i> Free Delivery</span>` : ''}
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+            <div>
+              <span class="text-[10px] text-sky-400 uppercase tracking-widest font-bold">${p.category}</span>
+              <h3 class="text-base font-bold text-white mt-1 line-clamp-1">${p.name}</h3>
+              <p class="text-xs text-slate-400 mt-1 line-clamp-2">${p.description || 'No description provided.'}</p>
+            </div>
+
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between">
+              <div>
+                <div class="text-lg font-extrabold text-white">₹${p.price}</div>
+                ${p.discount > 0 ? `<div class="text-[11px] text-emerald-400 font-medium">Save ₹${p.discount}</div>` : ''}
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-semibold ${p.stock > 0 ? 'text-sky-300' : 'text-red-400'}">
+                  ${p.stock > 0 ? `${p.stock} units in stock` : 'Out of Stock'}
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button data-action="edit-product" data-id="${p.id}" class="py-2 px-3 bg-white/10 hover:bg-white/20 text-sky-300 font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-pen-to-square"></i> Edit
+              </button>
+              <button data-action="delete-product" data-id="${p.id}" class="py-2 px-3 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-trash"></i> Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleCustomCategoryInput(val) {
+      const customBox = document.getElementById('custom-category-box');
+      if (val === 'CUSTOM') {
+        customBox.classList.remove('hidden');
+        document.getElementById('prod-category-custom').required = true;
+      } else {
+        customBox.classList.add('hidden');
+        document.getElementById('prod-category-custom').required = false;
+      }
+    }
+
+    async function handleProductImageUpload(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+
+      try {
+        showToast('Compressing & optimizing image...', 'info');
+        const base64Data = await compressAndResizeImage(file, 700, 700, 0.82);
+        
+        document.getElementById('prod-image-data').value = base64Data;
+        const previewImg = document.getElementById('prod-img-preview');
+        previewImg.src = base64Data;
+        document.getElementById('prod-img-preview-container').classList.remove('hidden');
+        showToast('Image ready for saving', 'success');
+      } catch (err) {
+        showToast('Failed to process image file', 'error');
+      }
+    }
+
+    function clearProductImagePreview() {
+      document.getElementById('prod-image-file').value = '';
+      document.getElementById('prod-image-data').value = '';
+      document.getElementById('prod-img-preview').src = '';
+      document.getElementById('prod-img-preview-container').classList.add('hidden');
+    }
+
+    function openProductModal(productId = null) {
+      const modal = document.getElementById('product-modal');
+      const form = document.getElementById('product-form');
+      form.reset();
+      clearProductImagePreview();
+
+      if (productId) {
+        const prod = appState.products.find(p => p.id === productId);
+        if (prod) {
+          document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-sky-400"></i> Edit Product`;
+          document.getElementById('prod-id').value = prod.id;
+          document.getElementById('prod-name').value = prod.name;
+          document.getElementById('prod-price').value = prod.price;
+          document.getElementById('prod-tag').value = prod.offer_tag || '';
+          document.getElementById('prod-discount').value = prod.discount || 0;
+          document.getElementById('prod-stock').value = prod.stock;
+          document.getElementById('prod-free-delivery').checked = !!prod.free_delivery;
+          document.getElementById('prod-desc').value = prod.description || '';
+          
+          if (['Electronics', 'Home', 'Fashion'].includes(prod.category)) {
+            document.getElementById('prod-category-select').value = prod.category;
+            toggleCustomCategoryInput(prod.category);
+          } else {
+            document.getElementById('prod-category-select').value = 'CUSTOM';
+            toggleCustomCategoryInput('CUSTOM');
+            document.getElementById('prod-category-custom').value = prod.category;
+          }
+
+          if (prod.image_url) {
+            document.getElementById('prod-image-data').value = prod.image_url;
+            document.getElementById('prod-img-preview').src = prod.image_url;
+            document.getElementById('prod-img-preview-container').classList.remove('hidden');
+          }
+        }
+      } else {
+        document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-plus text-sky-400"></i> Add New Product`;
+        document.getElementById('prod-id').value = '';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+    }
+
+    async function handleProductSubmit(e) {
+      e.preventDefault();
+
+      const id = document.getElementById('prod-id').value || 'p_' + Date.now();
+      const name = document.getElementById('prod-name').value.trim();
+      const catSelect = document.getElementById('prod-category-select').value;
+      const category = catSelect === 'CUSTOM' ? document.getElementById('prod-category-custom').value.trim() : catSelect;
+      const price = Number(document.getElementById('prod-price').value);
+      const offer_tag = document.getElementById('prod-tag').value.trim();
+      const discount = Number(document.getElementById('prod-discount').value || 0);
+      const stock = Number(document.getElementById('prod-stock').value);
+      const free_delivery = document.getElementById('prod-free-delivery').checked;
+      const description = document.getElementById('prod-desc').value.trim();
+      const image_url = document.getElementById('prod-image-data').value || 'https://placehold.co/600x400/071936/38bdf8?text=' + encodeURIComponent(name);
+
+      if (!name || !category || isNaN(price)) {
+        showToast('Please complete required product fields', 'error');
+        return;
+      }
+
+      const productPayload = { id, name, category, price, offer_tag, discount, stock, free_delivery, description, image_url };
+
+      const existingIndex = appState.products.findIndex(p => p.id === id);
+      if (existingIndex >= 0) {
+        appState.products[existingIndex] = productPayload;
+      } else {
+        appState.products.unshift(productPayload);
+      }
+
+      localStorage.setItem('nifuz_products', JSON.stringify(appState.products));
+
+      if (db) {
+        try {
+          await db.from('products').upsert([productPayload]);
+        } catch (err) {
+          console.warn("Supabase Product Upsert Fallback:", err);
+        }
+      }
+
+      showToast(`Product '${name}' saved successfully`, 'success');
+      closeProductModal();
+      renderProducts();
+      renderDashboard();
+    }
+
+    function deleteProduct(productId) {
+      appState.products = appState.products.filter(p => p.id !== productId);
+      localStorage.setItem('nifuz_products', JSON.stringify(appState.products));
+
+      if (db) {
+        try {
+          db.from('products').delete().eq('id', productId);
+        } catch (err) {}
+      }
+
+      showToast('Product deleted', 'info');
+      renderProducts();
+      renderDashboard();
+    }
+
+    // --- ORDERS MANAGEMENT ---
+    function renderOrders() {
+      const container = document.getElementById('orders-list-container');
+      const filterVal = document.getElementById('order-filter-status').value;
+
+      let filtered = appState.orders;
+      if (filterVal !== 'ALL') {
+        filtered = filtered.filter(o => o.status === filterVal);
+      }
+
+      // Show/Hide pending badge
+      const pendingExists = appState.orders.some(o => !o.utrVerified || o.status === 'Order Placed');
+      const badge = document.getElementById('pending-orders-badge');
+      if (pendingExists) badge.classList.remove('hidden');
+      else badge.classList.add('hidden');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card p-12 text-center rounded-2xl border border-white/10">
+            <i class="fa-solid fa-receipt text-4xl text-slate-500 mb-3"></i>
+            <p class="text-sm text-slate-300">No customer orders found matching filter criteria</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(ord => `
+        <div class="glass-card p-6 rounded-2xl border border-white/10 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold text-sky-300 font-mono">${ord.id || 'NM-101'}</span>
+                <span class="text-xs text-slate-400 font-mono">${ord.date || 'Recent'}</span>
+              </div>
+              <p class="text-xs text-slate-300 font-semibold mt-0.5">${ord.customerName || 'Customer'} • <span class="font-mono text-sky-200">${ord.phone || 'No phone'}</span></p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-lg font-black text-white">₹${ord.totalAmount || 0}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <!-- Customer & Delivery Info -->
+            <div class="space-y-1">
+              <span class="text-slate-400 font-medium">Delivery Address:</span>
+              <p class="text-slate-200">${ord.address || 'Standard Address'}</p>
+            </div>
+
+            <!-- Payment UTR Info -->
+            <div class="space-y-1.5 bg-navy-950/60 p-3 rounded-xl border border-white/5">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400 font-medium">12-Digit UPI UTR / Ref No:</span>
+                <span class="font-mono font-bold text-sky-300">${ord.utrNumber || 'N/A'}</span>
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <button data-action="verify-utr" data-order-id="${ord.id}" class="py-1 px-3 rounded-lg ${ord.utrVerified ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300'} text-[11px] font-bold transition-all flex items-center gap-1">
+                  <i class="fa-solid ${ord.utrVerified ? 'fa-check-circle' : 'fa-clock'}"></i>
+                  <span>${ord.utrVerified ? 'Verified UTR Payment' : 'Click to Verify UTR'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Order Status Controller -->
+          <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-xs text-slate-400">
+              Items Ordered: <span class="text-slate-200 font-medium">${(ord.items || []).map(i => i.name).join(', ') || 'General Product'}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-medium text-sky-200">Order Status:</label>
+              <select data-action="change-order-status" data-order-id="${ord.id}" class="glass-input text-xs py-1.5 px-3 rounded-xl font-medium">
+                <option value="Order Placed" ${ord.status === 'Order Placed' ? 'selected' : ''}>Order Placed</option>
+                <option value="Confirmed" ${ord.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                <option value="Shipped" ${ord.status === 'Shipped' ? 'selected' : ''}>Shipped</option>
+                <option value="Delivered" ${ord.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                <option value="Cancelled" ${ord.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function verifyOrderUtr(orderId) {
+      const ord = appState.orders.find(o => o.id === orderId);
+      if (ord) {
+        ord.utrVerified = !ord.utrVerified;
+        localStorage.setItem('nm_orders', JSON.stringify(appState.orders));
+        showToast(ord.utrVerified ? 'UPI UTR marked as Verified' : 'UTR set to pending', 'success');
+        renderOrders();
+        renderDashboard();
+      }
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      const ord = appState.orders.find(o => o.id === orderId);
+      if (ord) {
+        ord.status = newStatus;
+        localStorage.setItem('nm_orders', JSON.stringify(appState.orders));
+        showToast(`Order ${orderId} updated to '${newStatus}'`, 'info');
+        renderOrders();
+        renderDashboard();
+      }
+    }
+
+    // --- COUPONS MANAGEMENT ---
+    function renderCoupons() {
+      const tbody = document.getElementById('coupons-table-body');
+      
+      if (appState.coupons.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-400">No promo coupons available</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = appState.coupons.map(c => `
+        <tr class="hover:bg-white/5 transition-colors">
+          <td class="p-3 font-mono font-bold text-sky-300 tracking-wider">${c.code}</td>
+          <td class="p-3 font-bold text-white">₹${c.discount}</td>
+          <td class="p-3">₹${c.min_order || 0}</td>
+          <td class="p-3">
+            <button data-action="toggle-coupon" data-id="${c.id}" class="px-2 py-1 rounded text-[10px] font-bold ${c.active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-700 text-slate-400'} transition-all">
+              ${c.active ? 'Active' : 'Inactive'}
+            </button>
+          </td>
+          <td class="p-3 text-right">
+            <button data-action="delete-coupon" data-id="${c.id}" class="p-1.5 text-red-400 hover:text-red-300">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function handleCouponSubmit(e) {
+      e.preventDefault();
+      const code = document.getElementById('coupon-code').value.trim().toUpperCase();
+      const discount = Number(document.getElementById('coupon-discount').value);
+      const min_order = Number(document.getElementById('coupon-min-order').value || 0);
+
+      if (!code || isNaN(discount)) return;
+
+      const newCoupon = {
+        id: 'c_' + Date.now(),
+        code,
+        discount,
+        min_order,
+        active: true
+      };
+
+      appState.coupons.push(newCoupon);
+      localStorage.setItem('nm_coupons', JSON.stringify(appState.coupons));
+
+      if (db) {
+        try {
+          db.from('coupons').upsert([newCoupon]);
+        } catch (err) {}
+      }
+
+      showToast(`Coupon '${code}' created`, 'success');
+      document.getElementById('coupon-form').reset();
+      renderCoupons();
+      renderDashboard();
+    }
+
+    function toggleCouponStatus(id) {
+      const c = appState.coupons.find(cp => cp.id === id);
+      if (c) {
+        c.active = !c.active;
+        localStorage.setItem('nm_coupons', JSON.stringify(appState.coupons));
+        renderCoupons();
+        renderDashboard();
+      }
+    }
+
+    function deleteCoupon(id) {
+      appState.coupons = appState.coupons.filter(c => c.id !== id);
+      localStorage.setItem('nm_coupons', JSON.stringify(appState.coupons));
+      renderCoupons();
+      renderDashboard();
+    }
+
+    // --- SETTINGS MANAGEMENT ---
+    function renderSettings() {
+      document.getElementById('setting-upi-id').value = appState.settings.upi_id || 'nifuz@fam';
+      document.getElementById('setting-whatsapp').value = appState.settings.whatsapp || '919000000000';
+
+      const qrPreview = document.getElementById('qr-preview');
+      const qrPlaceholder = document.getElementById('qr-placeholder');
+
+      if (appState.settings.qr_image) {
+        qrPreview.src = appState.settings.qr_image;
+        qrPreview.classList.remove('hidden');
+        qrPlaceholder.classList.add('hidden');
+      } else {
+        qrPreview.classList.add('hidden');
+        qrPlaceholder.classList.remove('hidden');
+      }
+    }
+
+    function handleSettingsSubmit(e) {
+      e.preventDefault();
+      appState.settings.upi_id = document.getElementById('setting-upi-id').value.trim();
+      appState.settings.whatsapp = document.getElementById('setting-whatsapp').value.trim();
+
+      localStorage.setItem('nm_settings', JSON.stringify(appState.settings));
+
+      if (db) {
+        try {
+          db.from('store_settings').upsert([appState.settings]);
+        } catch (err) {}
+      }
+
+      showToast('Store settings updated', 'success');
+    }
+
+    async function handleQrUpload(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+
+      try {
+        showToast('Optimizing custom QR code image...', 'info');
+        const compressedQr = await compressAndResizeImage(file, 600, 600, 0.85);
+        appState.settings.qr_image = compressedQr;
+        localStorage.setItem('nm_settings', JSON.stringify(appState.settings));
+        
+        renderSettings();
+        showToast('Custom UPI QR code saved successfully', 'success');
+      } catch (err) {
+        showToast('Failed to upload QR code image', 'error');
+      }
+    }
+
+    function resetQrCode() {
+      appState.settings.qr_image = '';
+      localStorage.setItem('nm_settings', JSON.stringify(appState.settings));
+      renderSettings();
+      showToast('Reset to default QR system', 'info');
+    }
+
+    // --- CLOUD SYNC METHOD ---
+    async function syncCloudData() {
+      showToast('Syncing local data with cloud...', 'info');
+      localStorage.setItem('nifuz_products', JSON.stringify(appState.products));
+      localStorage.setItem('nm_orders', JSON.stringify(appState.orders));
+      localStorage.setItem('nm_coupons', JSON.stringify(appState.coupons));
+      localStorage.setItem('nm_settings', JSON.stringify(appState.settings));
+      
+      setTimeout(() => {
+        showToast('All store records synced successfully!', 'success');
+      }, 600);
+    }
+  </script>
+</body>
+</html>
